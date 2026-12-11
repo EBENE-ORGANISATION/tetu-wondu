@@ -1,5 +1,4 @@
 import {
-  echapper,
   interrogerSupabase,
   pageDeBase,
   prix,
@@ -69,8 +68,8 @@ export const onRequestGet: PagesFunction<Env & { ASSETS: Fetcher }> = async (con
   )
 
   return reecrire(page, {
-    titre: echapper(`${offre.title} — ${prix(offre.price_mode, offre.price_cfa)} · ${nomApp}`),
-    description: echapper(description),
+    titre: `${offre.title} — ${prix(offre.price_mode, offre.price_cfa)} · ${nomApp}`,
+    description,
     image: photo ? urlImage(context.env, photo.storage_path) : undefined,
     url: new URL(context.request.url).href,
   })

@@ -25,15 +25,6 @@ export interface Env {
   VITE_APP_NAME?: string
 }
 
-/** Empêche qu'un titre contenant « " » ou « < » ne casse le HTML produit. */
-export function echapper(texte: string): string {
-  return texte
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
 /** Coupe proprement une description trop longue pour un aperçu. */
 export function resumer(texte: string | null | undefined, taille = 160): string {
   if (!texte) return ''
@@ -78,8 +69,12 @@ export async function interrogerSupabase<T>(
   }
 }
 
-export function urlImage(env: Env, chemin: string): string {
-  return `${env.VITE_SUPABASE_URL}/storage/v1/object/public/offer-images/${chemin}`
+export function urlImage(
+  env: Env,
+  chemin: string,
+  bucket: 'offer-images' | 'atelier-images' = 'offer-images',
+): string {
+  return `${env.VITE_SUPABASE_URL}/storage/v1/object/public/${bucket}/${chemin}`
 }
 
 export interface Apercu {
@@ -95,11 +90,16 @@ export interface Apercu {
  * On remplace le contenu des balises existantes plutôt que d'en ajouter :
  * deux balises og:title dans la même page donnent un résultat imprévisible
  * selon le robot qui la lit.
+ *
+ * Les valeurs arrivent brutes. HTMLRewriter échappe entièrement le texte du
+ * <title>, mais dans un attribut il n'échappe que « " » : le « & » reste donc
+ * à faire ici, et lui seul. Tout échapper d'avance affichait
+ * « Savons &amp;amp; Co » dans l'aperçu (vérifié avec wrangler pages dev).
  */
 export function reecrire(reponse: Response, apercu: Apercu): Response {
   const set = (attribut: string, valeur: string) => ({
     element(e: { setAttribute: (n: string, v: string) => void }) {
-      e.setAttribute(attribut, valeur)
+      e.setAttribute(attribut, valeur.replace(/&/g, '&amp;'))
     },
   })
 
@@ -162,4 +162,4 @@ export function servirTelQuel(page: Response, raison: string): Response {
  * Sans lui, un déploiement qui ne part pas et un correctif qui ne corrige rien
  * sont indiscernables. À incrémenter quand on veut vérifier une mise en ligne.
  */
-export const MARQUEUR = 'b2'
+export const MARQUEUR = 'b3'
